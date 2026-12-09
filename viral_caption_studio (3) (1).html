@@ -573,36 +573,67 @@
                 else throw new Error('API Key nahi di gayi.');
             }
 
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
             const base64Audio = await blobToBase64(file);
             const mimeType = file.type || 'audio/mpeg';
             const payload = {
                 contents: [{ role: 'user', parts: [{ text: 'Transcribe this audio. Return ONLY the plain spoken transcript without timestamps or commentary.' }, { inlineData: { mimeType: mimeType, data: base64Audio } }] }]
             };
 
-            let retries = 3;
-            while (retries > 0) {
-                try {
-                    const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-                    if (!response.ok) {
-                        if (response.status === 429) {
-                            apiCooldownEndTime = Date.now() + 65000; 
-                            throw new Error('Google ki limit khatam! 60 seconds ka wait karein.');
-                        } else if (response.status === 400) throw new Error('API Key galat hai ya file corrupt hai (400).');
-                        else if (response.status === 403) throw new Error('API Key block hai (403).');
-                        else if (response.status === 404) throw new Error('Gemini model nahi mila (404).');
-                        else throw new Error(`Server Error (${response.status}).`);
+            // YAHAN HUMNE MODELS KI LIST DAL DI HAI
+            const modelsToTry = [
+                'gemini-2.5-flash',
+                'gemini-2.0-flash',
+                'gemini-1.5-flash-latest',
+                'gemini-1.5-pro-latest',
+                'gemini-1.5-flash-001'
+            ];
+
+            for (let i = 0; i < modelsToTry.length; i++) {
+                const currentModel = modelsToTry[i];
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${apiKey}`;
+                
+                showToast(`Trying model: ${currentModel}...`, 'info');
+
+                let retries = 2;
+                while (retries > 0) {
+                    try {
+                        const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                        
+                        if (!response.ok) {
+                            if (response.status === 404) {
+                                break; 
+                            } else if (response.status === 429) {
+                                apiCooldownEndTime = Date.now() + 65000; 
+                                throw new Error('Google ki limit khatam! 60 seconds ka wait karein.');
+                            } else if (response.status === 400) {
+                                throw new Error('API Key galat hai ya file corrupt hai (400).');
+                            } else if (response.status === 403) {
+                                throw new Error('API Key block hai (403).');
+                            } else {
+                                throw new Error(`Server Error (${response.status}).`);
+                            }
+                        }
+
+                        const result = await response.json();
+                        const transcript = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                        
+                        if (transcript) {
+                            return transcript;
+                        }
+                        break;
+
+                    } catch (err) {
+                        retries--;
+                        if (err.message.includes('limit') && retries > 0) {
+                            showToast(`Limit! Retry in 10s... (${retries})`, 'info');
+                            await new Promise(r => setTimeout(r, 10000)); 
+                        } else if (retries === 0 || !err.message.includes('limit')) {
+                            break;
+                        }
                     }
-                    const result = await response.json();
-                    return result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-                } catch (err) {
-                    retries--;
-                    if (err.message.includes('limit') && retries > 0) {
-                        showToast(`Limit lag gayi! Retry in 10s... (${retries})`, 'info');
-                        await new Promise(r => setTimeout(r, 10000)); 
-                    } else throw err; 
                 }
             }
+            throw new Error('Koi bhi AI model kaam nahi kar raha. Google API status check karein.');
         }
 
         async function generateAutoCaptionsWithoutScript() {
