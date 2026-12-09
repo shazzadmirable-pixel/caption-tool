@@ -1553,13 +1553,13 @@
         });
 
         // --- Initial Setup ---
+               // --- Initial Setup ---
         window.addEventListener('resize', syncCanvasResolution);
         window.addEventListener('load', () => {
-            scriptInput.value = SAMPLE_SCRIPT;
+            scriptInput.value = ''; // 🟢 Sirf ye line badalni hai
             updateWordCount();
             applyPreset('hormozi');
             syncCanvasResolution();
-            generateCaptions();
         });
     </script>
 </body>
