@@ -854,8 +854,8 @@
                 generateCaptions();
                 showToast('Real audio words transcribe ho kar captions ban gaye!', 'success');
             } catch (err) {
-                console.warn('Auto transcription unavailable:', err);
-                showToast('Auto speech-to-text is waqt available nahi hai—script box mein text paste kar ke generate karein.', 'error');
+                 console.warn('Auto transcription unavailable:', err);
+                showToast(`❌ Error: ${err.message}`, 'error');
             } finally {
                 isAutoTranscribing = false;
                 stStatusBadge.classList.add('hidden');
