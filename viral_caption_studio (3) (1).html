@@ -621,7 +621,7 @@
                 for (let i = 1; i < rawRegions.length; i++) {
                     const prev = merged[merged.length - 1];
                     const curr = rawRegions[i];
-                    if (curr.start - prev.end < 0.22) {
+                    if (curr.start - prev.end < 0.45) {
                         prev.end = Math.max(prev.end, curr.end);
                     } else {
                         merged.push({ ...curr });
