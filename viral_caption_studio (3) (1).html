@@ -779,9 +779,20 @@
             });
         }
 
-        async function transcribeAudioWithGemini(file) {
-            const apiKey = '';
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+             async function transcribeAudioWithGemini(file) {
+            // API Key mangne ka intezam
+            let apiKey = localStorage.getItem('gemini_api_key');
+            if (!apiKey) {
+                apiKey = prompt("Audio se auto-captions banane ke liye apni Gemini API Key dalein (AIzaSy...):");
+                if (apiKey) {
+                    localStorage.setItem('gemini_api_key', apiKey.trim());
+                } else {
+                    throw new Error('API Key nahi di gayi.');
+                }
+            }
+
+            // Sahi Model ka URL (gemini-1.5-flash use hota hai audio ke liye)
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
             const base64Audio = await blobToBase64(file);
             const mimeType = file.type || 'audio/mpeg';
 
@@ -794,7 +805,7 @@
                         },
                         {
                             inlineData: {
-                                mimeType,
+                                mimeType: mimeType,
                                 data: base64Audio
                             }
                         }
@@ -809,6 +820,8 @@
             });
 
             if (!response.ok) {
+                const errorData = await response.text();
+                console.error("API Error:", errorData);
                 throw new Error(`Transcription request failed (${response.status})`);
             }
 
