@@ -862,18 +862,20 @@
             const cleanedText = rawText.replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').trim();
 
             const rawSegments = cleanedText
-                .split(/(?<=[.!?…])\s+|\n+/)
-                .map(s => s.trim())
-                .filter(Boolean);
+            .replace(/([.?!…])\s+/g, '$1|')
+            .replace(/\n+/g, '|')
+            .split('|')
+            .map(s => s.trim())
+            .filter(Boolean);
 
             const chunks = [];
             const groupSize = pacingMode === 'line' ? 999 : pacingMode;
 
             for (const seg of rawSegments) {
                 const subParts = (pacingMode !== 'line' && seg.length > 55)
-                    ? seg.split(/(?<=[,;:])\s+/).map(p => p.trim()).filter(Boolean)
-                    : [seg];
-
+                ? seg.replace(/([,;:])\s+/g, '$1|').split('|').map(p => p.trim()).filter(Boolean)
+                : [seg];
+    
                 for (const part of subParts) {
                     const words = part.split(/\s+/).filter(Boolean);
                     if (pacingMode === 'line') {
