@@ -792,7 +792,7 @@
             }
 
             // Sahi Model ka URL (gemini-1.5-flash use hota hai audio ke liye)
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
             const base64Audio = await blobToBase64(file);
             const mimeType = file.type || 'audio/mpeg';
 
