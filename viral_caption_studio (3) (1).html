@@ -779,8 +779,7 @@
             });
         }
 
-             async function transcribeAudioWithGemini(file) {
-            // API Key mangne ka intezam
+                     async function transcribeAudioWithGemini(file) {
             let apiKey = localStorage.getItem('gemini_api_key');
             if (!apiKey) {
                 apiKey = prompt("Audio se auto-captions banane ke liye apni Gemini API Key dalein (AIzaSy...):");
@@ -791,8 +790,7 @@
                 }
             }
 
-            // Sahi Model ka URL (gemini-1.5-flash use hota hai audio ke liye)
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
             const base64Audio = await blobToBase64(file);
             const mimeType = file.type || 'audio/mpeg';
 
@@ -800,34 +798,50 @@
                 contents: [{
                     role: 'user',
                     parts: [
-                        {
-                            text: 'Transcribe this voice-over audio accurately into spoken words. Return ONLY the plain spoken transcript without timestamps, speaker labels, markdown, or extra commentary.'
-                        },
-                        {
-                            inlineData: {
-                                mimeType: mimeType,
-                                data: base64Audio
-                            }
-                        }
+                        { text: 'Transcribe this voice-over audio accurately into spoken words. Return ONLY the plain spoken transcript without timestamps, speaker labels, markdown, or extra commentary.' },
+                        { inlineData: { mimeType: mimeType, data: base64Audio } }
                     ]
                 }]
             };
 
-            const response = await fetch(apiUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
+            let retries = 3;
+            while (retries > 0) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
 
-            if (!response.ok) {
-                const errorData = await response.text();
-                console.error("API Error:", errorData);
-                throw new Error(`Transcription request failed (${response.status})`);
+                    if (!response.ok) {
+                        if (response.status === 429) {
+                            window.apiCooldownEndTime = Date.now() + 65000; 
+                            throw new Error('Google ki limit khatam! 60 seconds ka wait karein.');
+                        } else if (response.status === 400) {
+                            throw new Error('API Key galat hai ya file corrupt hai (Error 400).');
+                        } else if (response.status === 403) {
+                            throw new Error('Aapki API Key block hai ya permission nahi hai (Error 403).');
+                        } else if (response.status === 404) {
+                            throw new Error('Gemini ka model nahi mila (Error 404).');
+                        } else {
+                            throw new Error(`Google Server Error (${response.status}). Thori dair baad try karein.`);
+                        }
+                    }
+
+                    const result = await response.json();
+                    return result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+                } catch (err) {
+                    retries--;
+                    if (err.message.includes('limit') && retries > 0) {
+                        showToast(`Limit lag gayi! Auto-retry 10 second mein... (${retries} baqi)`, 'info');
+                        await new Promise(r => setTimeout(r, 10000)); 
+                    } else {
+                        throw err; 
+                    }
+                }
             }
-
-            const result = await response.json();
-            const transcript = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            return transcript.trim();
+        }
         }
 
         async function generateAutoCaptionsWithoutScript() {
