@@ -831,7 +831,10 @@
         }
 
         async function generateAutoCaptionsWithoutScript() {
-            if (isAutoTranscribing) return;
+            if (isAutoTranscribing) {
+                showToast('Thori dair intezar karein...', 'error');
+                return;
+            }
             if (!currentAudioFile || !audioPlayer.src || audioDuration <= 0) {
                 showToast('Pehle real audio file upload karein!', 'error');
                 return;
@@ -845,16 +848,16 @@
             try {
                 const transcript = await transcribeAudioWithGemini(currentAudioFile);
                 if (!transcript) {
-                    showToast('Audio se words detect nahi ho sakay. Script box mein text paste kar ke try karein.', 'error');
+                    showToast('Audio se words detect nahi ho sakay.', 'error');
                     return;
                 }
 
                 scriptInput.value = transcript;
                 updateWordCount();
                 generateCaptions();
-                showToast('Real audio words transcribe ho kar captions ban gaye!', 'success');
+                showToast('Captions ban gaye!', 'success');
             } catch (err) {
-                 console.warn('Auto transcription unavailable:', err);
+                console.warn('Auto transcription error:', err);
                 showToast(`❌ Error: ${err.message}`, 'error');
             } finally {
                 isAutoTranscribing = false;
@@ -1556,7 +1559,7 @@
                // --- Initial Setup ---
         window.addEventListener('resize', syncCanvasResolution);
         window.addEventListener('load', () => {
-            scriptInput.value = ''; // 🟢 Sirf ye line badalni hai
+            scriptInput.value = ''; 
             updateWordCount();
             applyPreset('hormozi');
             syncCanvasResolution();
