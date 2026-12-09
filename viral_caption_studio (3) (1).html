@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viral Caption Studio — Audio to SRT & Animated Captions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Montserrat', 'sans-serif'],
+                        impact: ['Anton', 'sans-serif'],
+                        condensed: ['Bebas Neue', 'sans-serif'],
+                        oswald: ['Oswald', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* Custom scrollbar for clean studio feel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.5);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.8);
+        }
+        input[type="range"] {
+            accent-color: #38bdf8;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased selection:bg-sky-500 selection:text-white overflow-x-hidden">
+    <!-- Top Studio Header -->
+    <header class="border-b border-slate-800/80 bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h6m-6 4h10M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
+                        Viral Caption Studio
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                            CapCut &amp; SRT Ready
+                        </span>
+                    </h1>
+                    <p class="text-xs text-slate-400">ElevenLabs / Voice-Over sync, zero overlap captions, X/Y drag &amp; SRT/WebM export</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="autoTranscribeBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-500/35 transition cursor-pointer" title="Bina script ke audio se real speech-to-text captions banayein">
+                    Auto Captions (No Script)
+                </button>
+                <button id="loadSampleBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                    Load Sample Script
+                </button>
+                <button id="downloadSrtBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20 transition flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"></path>
+                    </svg>
+                    Download .SRT
+                </button>
+                <button id="exportVideoBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-400 to-indigo-500 hover:from-sky-300 hover:to-indigo-400 text-slate-950 shadow-lg shadow-indigo-500/25 transition flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                    </svg>
+                    Export Overlay (.WebM)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Studio Layout -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left & Center Controls (7 Columns) -->
+        <section class="lg:col-span-7 space-y-5">
+            <!-- Step 1: Audio Upload & VAD Detection -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-sky-400">1. Voice-Over Audio</h2>
+                    <div class="flex items-center gap-2">
+                        <span id="audioDurationBadge" class="hidden text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">00:00</span>
+                    <span id="vadBadge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">VAD Ready</span>
+                    <span id="stStatusBadge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Transcribing...</span>
+                    <button id="demoAudioBtn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition cursor-pointer">
+                            Use Demo Audio
+                        </button>
+                    </div>
+                </div>
+
+                <label id="dropZone" for="audioInput" class="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-xl border-2 border-dashed border-slate-700 hover:border-sky-400/70 bg-slate-950/60 transition cursor-pointer">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400 shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <p id="audioFileName" class="text-sm font-semibold text-white">ElevenLabs MP3 / WAV upload karein</p>
+                            <p class="text-xs text-slate-400">Click karein ya file drag &amp; drop karein (auto voice-activity sync ke liye)</p>
+                        </div>
+                    </div>
+                    <span class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 shrink-0">
+                        Browse File
+                    </span>
+                    <input id="audioInput" type="file" accept="audio/*" class="hidden">
+                </label>
+
+                <audio id="audioPlayer" class="hidden" preload="metadata"></audio>
+            </div>
+
+            <!-- Step 2: Script & Pacing -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-sky-400">2. Script &amp; Caption Pacing</h2>
+                    <span id="wordCountBadge" class="text-xs text-slate-400 font-mono">0 words</span>
+                </div>
+
+                <textarea id="scriptInput" rows="5" placeholder="Apna voice-over script yahan paste karein (English, Roman Urdu, ya Urdu/Hindi)..." class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 focus:border-sky-400 focus:ring-2 focus:ring-sky-500/20 outline-none p-3.5 text-sm text-slate-100 placeholder-slate-500 leading-relaxed"></textarea>
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Pacing mode">
+                        <span class="text-xs text-slate-400 mr-1">Words per burst:</span>
+                        <button type="button" data-pacing="1" class="pacing-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">1 Word</button>
+                        <button type="button" data-pacing="2" class="pacing-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-sky-400 bg-sky-500 text-slate-950 transition cursor-pointer">2 Words</button>
+                        <button type="button" data-pacing="3" class="pacing-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">3 Words</button>
+                        <button type="button" data-pacing="line" class="pacing-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">Full Line</button>
+                    </div>
+
+                    <button id="generateBtn" type="button" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/20 transition cursor-pointer">
+                        Captions Generate Karein
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 3: Viral Presets, Spacing, X/Y Position & Sync Offset -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-sky-400">3. Style, Spacing, Position &amp; Sync</h2>
+                    <span class="text-[11px] text-slate-400">Preview canvas par drag bhi kar sakte hain</span>
+                </div>
+
+                <!-- Preset Buttons -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <button type="button" data-preset="hormozi" class="preset-btn px-3 py-2.5 rounded-xl text-xs font-bold text-left border border-amber-400 bg-amber-400/15 text-amber-200 transition cursor-pointer">
+                        Hormozi Viral
+                        <span class="block text-[10px] font-normal text-amber-300/80">Bold pop + yellow active</span>
+                    </button>
+                    <button type="button" data-preset="mrbeast" class="preset-btn px-3 py-2.5 rounded-xl text-xs font-bold text-left border border-slate-700 bg-slate-800/70 text-slate-200 hover:border-slate-500 transition cursor-pointer">
+                        MrBeast Impact
+                        <span class="block text-[10px] font-normal text-slate-400">Heavy stroke + cyan/lime</span>
+                    </button>
+                    <button type="button" data-preset="karaoke" class="preset-btn px-3 py-2.5 rounded-xl text-xs font-bold text-left border border-slate-700 bg-slate-800/70 text-slate-200 hover:border-slate-500 transition cursor-pointer">
+                        Karaoke Pill
+                        <span class="block text-[10px] font-normal text-slate-400">Highlight box per word</span>
+                    </button>
+                    <button type="button" data-preset="neon" class="preset-btn px-3 py-2.5 rounded-xl text-xs font-bold text-left border border-slate-700 bg-slate-800/70 text-slate-200 hover:border-slate-500 transition cursor-pointer">
+                        Neon Glow
+                        <span class="block text-[10px] font-normal text-slate-400">Glowing cyber highlight</span>
+                    </button>
+                    <button type="button" data-preset="box" class="preset-btn px-3 py-2.5 rounded-xl text-xs font-bold text-left border border-slate-700 bg-slate-800/70 text-slate-200 hover:border-slate-500 transition cursor-pointer">
+                        Classic Box
+                        <span class="block text-[10px] font-normal text-slate-400">Dark backdrop strip</span>
+                    </button>
+                    <button type="button" data-preset="minimal" class="preset-btn px-3 py-2.5 rounded-xl text-xs font-bold text-left border border-slate-700 bg-slate-800/70 text-slate-200 hover:border-slate-500 transition cursor-pointer">
+                        Clean Minimal
+                        <span class="block text-[10px] font-normal text-slate-400">Crisp modern subtitle</span>
+                    </button>
+                </div>
+
+                <!-- Sliders Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">Font Size</span>
+                            <span id="fontSizeVal" class="font-mono text-sky-300">28px</span>
+                        </div>
+                        <input id="fontSizeSlider" type="range" min="16" max="54" value="28" class="w-full cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">Word Gap (Spacing)</span>
+                            <span id="wordGapVal" class="font-mono text-sky-300">14px</span>
+                        </div>
+                        <input id="wordGapSlider" type="range" min="4" max="48" value="14" class="w-full cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">Line Spacing</span>
+                            <span id="lineSpacingVal" class="font-mono text-sky-300">1.30x</span>
+                        </div>
+                        <input id="lineSpacingSlider" type="range" min="1.0" max="2.0" step="0.05" value="1.30" class="w-full cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">Timing Offset (Sync)</span>
+                            <span id="timingOffsetVal" class="font-mono text-amber-300">0.00s</span>
+                        </div>
+                        <input id="timingOffsetSlider" type="range" min="-2.0" max="2.0" step="0.05" value="0" class="w-full cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">Horizontal Position (Left / Right)</span>
+                            <span id="posXVal" class="font-mono text-sky-300">50%</span>
+                        </div>
+                        <input id="posXSlider" type="range" min="15" max="85" value="50" class="w-full cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">Vertical Position (Top / Bottom)</span>
+                            <span id="posYVal" class="font-mono text-sky-300">72%</span>
+                        </div>
+                        <input id="posYSlider" type="range" min="15" max="90" value="72" class="w-full cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Alignment, Font & Color Pickers -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs text-slate-400 mr-1">Align:</span>
+                        <button type="button" data-align="left" class="align-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 cursor-pointer">Left</button>
+                        <button type="button" data-align="center" class="align-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 border border-sky-400 cursor-pointer">Center</button>
+                        <button type="button" data-align="right" class="align-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 cursor-pointer">Right</button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <select id="fontFamilySelect" class="rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-200 px-2.5 py-1.5 outline-none focus:border-sky-400 cursor-pointer">
+                            <option value="'Montserrat', sans-serif">Montserrat Bold</option>
+                            <option value="'Anton', sans-serif">Anton Impact</option>
+                            <option value="'Oswald', sans-serif">Oswald Strong</option>
+                            <option value="'Bebas Neue', sans-serif">Bebas Condensed</option>
+                            <option value="'Inter', sans-serif">Inter Clean</option>
+                        </select>
+
+                        <label class="flex items-center gap-1 text-xs text-slate-400" title="Base Text Color">
+                            <span>Text</span>
+                            <input id="textColorInput" type="color" value="#ffffff" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0">
+                        </label>
+                        <label class="flex items-center gap-1 text-xs text-slate-400" title="Active Word Highlight Color">
+                            <span>Active</span>
+                            <input id="highlightColorInput" type="color" value="#facc15" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0">
+                        </label>
+                        <label class="flex items-center gap-1 text-xs text-slate-400" title="Outline Color">
+                            <span>Stroke</span>
+                            <input id="strokeColorInput" type="color" value="#090d16" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Generated Segments List -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-sky-400">4. Generated Caption Segments</h2>
+                    <span id="segmentCountLabel" class="text-xs text-slate-400 font-mono">0 segments</span>
+                </div>
+                <div id="segmentList" class="max-h-60 overflow-y-auto space-y-2 pr-1">
+                    <p class="text-xs text-slate-500 py-6 text-center">Audio aur script ke baad "Captions Generate Karein" par click karein.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Live Preview & Transport (5 Columns) -->
+        <section class="lg:col-span-5">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl sticky top-20 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-sky-400">Live Preview Canvas</h2>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" data-ratio="9:16" class="ratio-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 cursor-pointer">9:16</button>
+                        <button type="button" data-ratio="16:9" class="ratio-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 cursor-pointer">16:9</button>
+                        <button id="greenScreenToggle" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-emerald-300 border border-slate-700 hover:bg-slate-700 cursor-pointer" title="Green screen background during WebM export">
+                            Green Export: ON
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Canvas Frame Wrapper -->
+                <div id="canvasWrapper" class="relative w-full max-w-[360px] mx-auto aspect-[9/16] rounded-2xl overflow-hidden border border-slate-700/90 shadow-2xl bg-slate-950 select-none">
+                    <canvas id="captionCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing touch-none"></canvas>
+
+                    <!-- Export Progress Overlay -->
+                    <div id="renderOverlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+                        <div class="w-10 h-10 rounded-full border-4 border-sky-400 border-t-transparent animate-spin mb-3"></div>
+                        <p class="text-sm font-bold text-white">Exporting Overlay Video...</p>
+                        <p id="renderProgressText" class="text-xs text-slate-400 mt-1">Recording synced captions</p>
+                    </div>
+                </div>
+
+                <!-- Playback Transport -->
+                <div class="space-y-2.5 pt-1">
+                    <input id="timelineScrubber" type="range" min="0" max="100" step="0.1" value="0" class="w-full cursor-pointer">
+
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <button id="playPauseBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-sky-500 hover:bg-sky-400 text-slate-950 transition cursor-pointer">
+                                Play
+                            </button>
+                            <button id="replayBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                                Replay
+                            </button>
+                        </div>
+                        <span id="timeReadout" class="text-xs font-mono text-slate-400">00:00 / 00:00</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl text-xs font-semibold shadow-2xl border transition-all"></div>
+
+    <script>
+        // --- DOM Element References ---
+        const audioInput = document.getElementById('audioInput');
+        const dropZone = document.getElementById('dropZone');
+        const audioFileName = document.getElementById('audioFileName');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const audioDurationBadge = document.getElementById('audioDurationBadge');
+        const vadBadge = document.getElementById('vadBadge');
+        const stStatusBadge = document.getElementById('stStatusBadge');
+        const demoAudioBtn = document.getElementById('demoAudioBtn');
+        const autoTranscribeBtn = document.getElementById('autoTranscribeBtn');
+        const loadSampleBtn = document.getElementById('loadSampleBtn');
+
+        const scriptInput = document.getElementById('scriptInput');
+        const wordCountBadge = document.getElementById('wordCountBadge');
+        const generateBtn = document.getElementById('generateBtn');
+        const downloadSrtBtn = document.getElementById('downloadSrtBtn');
+        const exportVideoBtn = document.getElementById('exportVideoBtn');
+
+        const fontSizeSlider = document.getElementById('fontSizeSlider');
+        const wordGapSlider = document.getElementById('wordGapSlider');
+        const lineSpacingSlider = document.getElementById('lineSpacingSlider');
+        const timingOffsetSlider = document.getElementById('timingOffsetSlider');
+        const posXSlider = document.getElementById('posXSlider');
+        const posYSlider = document.getElementById('posYSlider');
+
+        const fontSizeVal = document.getElementById('fontSizeVal');
+        const wordGapVal = document.getElementById('wordGapVal');
+        const lineSpacingVal = document.getElementById('lineSpacingVal');
+        const timingOffsetVal = document.getElementById('timingOffsetVal');
+        const posXVal = document.getElementById('posXVal');
+        const posYVal = document.getElementById('posYVal');
+
+        const fontFamilySelect = document.getElementById('fontFamilySelect');
+        const textColorInput = document.getElementById('textColorInput');
+        const highlightColorInput = document.getElementById('highlightColorInput');
+        const strokeColorInput = document.getElementById('strokeColorInput');
+        const greenScreenToggle = document.getElementById('greenScreenToggle');
+
+        const segmentList = document.getElementById('segmentList');
+        const segmentCountLabel = document.getElementById('segmentCountLabel');
+
+        const canvasWrapper = document.getElementById('canvasWrapper');
+        const captionCanvas = document.getElementById('captionCanvas');
+        const ctx = captionCanvas.getContext('2d');
+        const renderOverlay = document.getElementById('renderOverlay');
+        const renderProgressText = document.getElementById('renderProgressText');
+
+        const timelineScrubber = document.getElementById('timelineScrubber');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const replayBtn = document.getElementById('replayBtn');
+        const timeReadout = document.getElementById('timeReadout');
+        const toastBanner = document.getElementById('toastBanner');
+
+        // --- Studio State ---
+        const PRESETS = {
+            hormozi: {
+                fontFamily: "'Montserrat', sans-serif",
+                fontWeight: '900',
+                fontSize: 30,
+                wordGap: 14,
+                lineSpacing: 1.30,
+                textColor: '#ffffff',
+                highlightColor: '#facc15',
+                strokeColor: '#090d16'
+            },
+            mrbeast: {
+                fontFamily: "'Anton', sans-serif",
+                fontWeight: '800',
+                fontSize: 34,
+                wordGap: 16,
+                lineSpacing: 1.25,
+                textColor: '#ffffff',
+                highlightColor: '#38bdf8',
+                strokeColor: '#020617'
+            },
+            karaoke: {
+                fontFamily: "'Montserrat', sans-serif",
+                fontWeight: '800',
+                fontSize: 27,
+                wordGap: 14,
+                lineSpacing: 1.40,
+                textColor: '#f8fafc',
+                highlightColor: '#4ade80',
+                strokeColor: '#0f172a'
+            },
+            neon: {
+                fontFamily: "'Oswald', sans-serif",
+                fontWeight: '700',
+                fontSize: 30,
+                wordGap: 15,
+                lineSpacing: 1.30,
+                textColor: '#f0f9ff',
+                highlightColor: '#f472b6',
+                strokeColor: '#1e1b4b'
+            },
+            box: {
+                fontFamily: "'Inter', sans-serif",
+                fontWeight: '700',
+                fontSize: 25,
+                wordGap: 12,
+                lineSpacing: 1.35,
+                textColor: '#ffffff',
+                highlightColor: '#fde047',
+                strokeColor: '#020617'
+            },
+            minimal: {
+                fontFamily: "'Inter', sans-serif",
+                fontWeight: '700',
+                fontSize: 26,
+                wordGap: 12,
+                lineSpacing: 1.28,
+                textColor: '#ffffff',
+                highlightColor: '#38bdf8',
+                strokeColor: 'rgba(0,0,0,0.65)'
+            }
+        };
+
+        const SAMPLE_SCRIPT = "This little girl changed one sign. and completely changed this blind man's life forever. He was sitting on the street with almost nothing in his cup. People just walked right past him without caring. until she decided to rewrite his cardboard sign. Instead of asking for help, her words made everyone realize what they were missing. Never forget how powerful your words can be!";
+
+        let audioDuration = 0;
+        let speechRegions = [];
+        let subtitles = [];
+        let pacingMode = 2;
+        let currentPresetKey = 'hormozi';
+        let fontWeight = '900';
+        let fontFamily = "'Montserrat', sans-serif";
+        let textColor = '#ffffff';
+        let highlightColor = '#facc15';
+        let strokeColor = '#090d16';
+        let textAlignMode = 'center';
+        let timingOffset = 0;
+        let greenScreenBg = true;
+        let isRenderingVideo = false;
+        let animationFrameId = null;
+        let isDraggingCaption = false;
+        let audioCtx = null;
+        let currentAudioFile = null;
+        let isAutoTranscribing = false;
+        let toastTimeout = null;
+        function showToast(message, type = 'info') {
+            toastBanner.textContent = message;
+            toastBanner.classList.remove('hidden', 'bg-rose-950/95', 'border-rose-500/50', 'text-rose-200', 'bg-emerald-950/95', 'border-emerald-500/50', 'text-emerald-200', 'bg-slate-900/95', 'border-sky-500/50', 'text-sky-100');
+
+            if (type === 'error') {
+                toastBanner.classList.add('bg-rose-950/95', 'border-rose-500/50', 'text-rose-200');
+            } else if (type === 'success') {
+                toastBanner.classList.add('bg-emerald-950/95', 'border-emerald-500/50', 'text-emerald-200');
+            } else {
+                toastBanner.classList.add('bg-slate-900/95', 'border-sky-500/50', 'text-sky-100');
+            }
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastBanner.classList.add('hidden');
+            }, 3400);
+        }
+
+        // --- Rounded Rectangle Helper ---
+        function roundRect(context, x, y, width, height, radius) {
+            const r = Math.min(radius, Math.abs(width) / 2, Math.abs(height) / 2);
+            context.beginPath();
+            context.moveTo(x + r, y);
+            context.arcTo(x + width, y, x + width, y + height, r);
+            context.arcTo(x + width, y + height, x, y + height, r);
+            context.arcTo(x, y + height, x, y, r);
+            context.arcTo(x, y, x + width, y, r);
+            context.closePath();
+        }
+
+        // --- Canvas Sizing ---
+        function syncCanvasResolution() {
+            const rect = canvasWrapper.getBoundingClientRect();
+            const isLandscape = canvasWrapper.classList.contains('aspect-[16/9]');
+            const targetW = isLandscape ? 640 : 420;
+            const targetH = isLandscape ? 360 : 746;
+            if (captionCanvas.width !== targetW || captionCanvas.height !== targetH) {
+                captionCanvas.width = targetW;
+                captionCanvas.height = targetH;
+            }
+            if (!isDraggingCaption) {
+                drawCanvasFrame(audioPlayer.currentTime || 0);
+            }
+        }
+
+        function drawPreviewCheckerboard(context, w, h) {
+            const grad = context.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, '#0f172a');
+            grad.addColorStop(0.5, '#1e293b');
+            grad.addColorStop(1, '#090d16');
+            context.fillStyle = grad;
+            context.fillRect(0, 0, w, h);
+
+            // Subtle studio safe-zone guides
+            context.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+            context.lineWidth = 1;
+            context.setLineDash([6, 6]);
+            context.strokeRect(w * 0.07, h * 0.12, w * 0.86, h * 0.76);
+            context.setLineDash([]);
+        }
+
+        // --- Time & Text Helpers ---
+        function formatShortTime(sec) {
+            const s = Math.max(0, Number(sec) || 0);
+            const mins = Math.floor(s / 60);
+            const rem = (s % 60).toFixed(1).padStart(4, '0');
+            return `${String(mins).padStart(2, '0')}:${rem}`;
+        }
+
+        function formatSrtTime(sec) {
+            const totalMs = Math.max(0, Math.round((Number(sec) || 0) * 1000));
+            const hours = Math.floor(totalMs / 3600000);
+            const minutes = Math.floor((totalMs % 3600000) / 60000);
+            const seconds = Math.floor((totalMs % 60000) / 1000);
+            const millis = totalMs % 1000;
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(millis).padStart(3, '0')}`;
+        }
+
+        function estimateDurationFromText(text) {
+            const words = text.trim().split(/\s+/).filter(Boolean).length;
+            // ~2.4 words per second natural voice-over narration
+            return Math.max(3, Number((words / 2.4).toFixed(2)));
+        }
+
+        function updateWordCount() {
+            const words = scriptInput.value.trim().split(/\s+/).filter(Boolean);
+            wordCountBadge.textContent = `${words.length} ${words.length === 1 ? 'word' : 'words'}`;
+        }
+
+        // --- Smart Voice Activity Detection (VAD) on AudioBuffer ---
+        function detectSpeechRegions(audioBuffer) {
+            try {
+                const channelData = audioBuffer.getChannelData(0);
+                const sampleRate = audioBuffer.sampleRate;
+                const frameSize = Math.max(1, Math.floor(sampleRate * 0.025));
+                const energies = [];
+
+                for (let i = 0; i < channelData.length; i += frameSize) {
+                    let sumSq = 0;
+                    const end = Math.min(i + frameSize, channelData.length);
+                    for (let j = i; j < end; j++) {
+                        const s = channelData[j];
+                        sumSq += s * s;
+                    }
+                    energies.push(Math.sqrt(sumSq / Math.max(1, end - i)));
+                }
+
+                if (energies.length === 0) {
+                    return [{ start: 0, end: audioBuffer.duration }];
+                }
+
+                const sorted = [...energies].sort((a, b) => a - b);
+                const noiseFloor = sorted[Math.floor(sorted.length * 0.25)] || 0;
+                const maxEnergy = sorted[sorted.length - 1] || 0;
+
+                if (maxEnergy < 0.002) {
+                    return [{ start: 0, end: audioBuffer.duration }];
+                }
+
+                const threshold = Math.max(noiseFloor * 2.2, maxEnergy * 0.14);
+                const rawRegions = [];
+                let inSpeech = false;
+                let speechStart = 0;
+
+                for (let i = 0; i < energies.length; i++) {
+                    const t = (i * frameSize) / sampleRate;
+                    if (energies[i] >= threshold && !inSpeech) {
+                        inSpeech = true;
+                        speechStart = t;
+                    } else if (energies[i] < threshold && inSpeech) {
+                        inSpeech = false;
+                        if (t - speechStart >= 0.10) {
+                            rawRegions.push({ start: speechStart, end: t });
+                        }
+                    }
+                }
+                if (inSpeech) {
+                    rawRegions.push({ start: speechStart, end: audioBuffer.duration });
+                }
+
+                if (rawRegions.length === 0) {
+                    return [{ start: 0, end: audioBuffer.duration }];
+                }
+
+                const merged = [rawRegions[0]];
+                for (let i = 1; i < rawRegions.length; i++) {
+                    const prev = merged[merged.length - 1];
+                    const curr = rawRegions[i];
+                    if (curr.start - prev.end < 0.22) {
+                        prev.end = Math.max(prev.end, curr.end);
+                    } else {
+                        merged.push({ ...curr });
+                    }
+                }
+                return merged;
+            } catch (err) {
+                console.warn('VAD fallback triggered:', err);
+                return [{ start: 0, end: audioBuffer.duration || 1 }];
+            }
+        }
+
+        function mapSpeechTimeToAudioTime(targetSpeechTime, regions) {
+            let cursor = 0;
+            for (let i = 0; i < regions.length; i++) {
+                const r = regions[i];
+                const dur = Math.max(0.001, r.end - r.start);
+                if (targetSpeechTime <= cursor + dur || i === regions.length - 1) {
+                    const ratio = Math.max(0, Math.min(1, (targetSpeechTime - cursor) / dur));
+                    return r.start + ratio * dur;
+                }
+                cursor += dur;
+            }
+            return regions[regions.length - 1].end;
+        }
+
+        // --- Audio Loading & Decoding ---
+        async function handleAudioFile(file) {
+            if (!file) return;
+            try {
+                currentAudioFile = file;
+                audioFileName.textContent = file.name;
+                const objectUrl = URL.createObjectURL(file);
+                audioPlayer.src = objectUrl;
+
+                await new Promise((resolve, reject) => {
+                    const onLoaded = () => {
+                        cleanup();
+                        resolve();
+                    };
+                    const onErr = () => {
+                        cleanup();
+                        reject(new Error('Audio element failed to load media'));
+                    };
+                    const cleanup = () => {
+                        audioPlayer.removeEventListener('loadedmetadata', onLoaded);
+                        audioPlayer.removeEventListener('canplay', onLoaded);
+                        audioPlayer.removeEventListener('error', onErr);
+                    };
+                    audioPlayer.addEventListener('loadedmetadata', onLoaded);
+                    audioPlayer.addEventListener('canplay', onLoaded);
+                    audioPlayer.addEventListener('error', onErr);
+                    audioPlayer.load();
+                });
+
+                audioDuration = Number.isFinite(audioPlayer.duration) && audioPlayer.duration > 0
+                    ? audioPlayer.duration
+                    : estimateDurationFromText(scriptInput.value || SAMPLE_SCRIPT);
+
+                audioDurationBadge.textContent = formatShortTime(audioDuration);
+                audioDurationBadge.classList.remove('hidden');
+                timeReadout.textContent = `00:00 / ${formatShortTime(audioDuration)}`;
+
+                // Decode waveform for smart speech region detection
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextCtor) {
+                        if (!audioCtx) audioCtx = new AudioContextCtor();
+                        const decoded = await audioCtx.decodeAudioData(arrayBuffer.slice(0));
+                        speechRegions = detectSpeechRegions(decoded);
+                        vadBadge.textContent = `VAD: ${speechRegions.length} segments`;
+                        vadBadge.classList.remove('hidden');
+                    }
+                } catch (decodeErr) {
+                    console.warn('AudioContext decode skipped:', decodeErr);
+                    speechRegions = [{ start: 0, end: audioDuration }];
+                }
+
+                if (scriptInput.value.trim()) {
+                    generateCaptions();
+                } else {
+                    showToast('Audio load ho gayi! Bina script ke captions ke liye "Auto Captions (No Script)" dabayein ya script paste karein.', 'success');
+                }
+            } catch (err) {
+                console.error(err);
+                audioPlayer.removeAttribute('src');
+                audioPlayer.load();
+                audioDuration = 0;
+                audioDurationBadge.classList.add('hidden');
+                vadBadge.classList.add('hidden');
+                showToast('Audio file play/decode nahi ho saki. Valid MP3 ya WAV try karein.', 'error');
+            }
+        }
+
+        function createDemoAudio(seconds) {
+            const sampleRate = 22050;
+            const numSamples = Math.floor(sampleRate * seconds);
+            const buffer = new ArrayBuffer(44 + numSamples * 2);
+            const view = new DataView(buffer);
+            const writeStr = (off, s) => {
+                for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+            };
+
+            writeStr(0, 'RIFF');
+            view.setUint32(4, 36 + numSamples * 2, true);
+            writeStr(8, 'WAVE');
+            writeStr(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeStr(36, 'data');
+            view.setUint32(40, numSamples * 2, true);
+
+            for (let i = 0; i < numSamples; i++) {
+                const t = i / sampleRate;
+                const envelope = Math.sin(Math.min(1, t / Math.max(0.1, seconds)) * Math.PI);
+                const voiceTone = (Math.sin(2 * Math.PI * 165 * t) * 0.45 + Math.sin(2 * Math.PI * 330 * t) * 0.2) * envelope;
+                const sample = Math.max(-1, Math.min(1, voiceTone));
+                view.setInt16(44 + i * 2, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+            }
+
+            const wavBlob = new Blob([buffer], { type: 'audio/wav' });
+            const demoFile = new File([wavBlob], 'demo_voiceover.wav', { type: 'audio/wav' });
+            handleAudioFile(demoFile);
+        }
+
+        async function safePlayAudio() {
+            try {
+                if (!audioPlayer.src) return false;
+                await audioPlayer.play();
+                return true;
+            } catch (err) {
+                console.warn('Audio play blocked or unsupported:', err);
+                showToast('Browser ne audio play rok diya ya source play nahi ho saka. Dobara click karein.', 'error');
+                return false;
+            }
+        }
+
+        // --- Real Speech-to-Text + Audio-Synced Caption Generator ---
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const res = String(reader.result || '');
+                    const idx = res.indexOf(',');
+                    resolve(idx >= 0 ? res.slice(idx + 1) : res);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        async function transcribeAudioWithGemini(file) {
+            const apiKey = '';
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const base64Audio = await blobToBase64(file);
+            const mimeType = file.type || 'audio/mpeg';
+
+            const payload = {
+                contents: [{
+                    role: 'user',
+                    parts: [
+                        {
+                            text: 'Transcribe this voice-over audio accurately into spoken words. Return ONLY the plain spoken transcript without timestamps, speaker labels, markdown, or extra commentary.'
+                        },
+                        {
+                            inlineData: {
+                                mimeType,
+                                data: base64Audio
+                            }
+                        }
+                    ]
+                }]
+            };
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error(`Transcription request failed (${response.status})`);
+            }
+
+            const result = await response.json();
+            const transcript = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            return transcript.trim();
+        }
+
+        async function generateAutoCaptionsWithoutScript() {
+            if (isAutoTranscribing) return;
+            if (!currentAudioFile || !audioPlayer.src || audioDuration <= 0) {
+                showToast('Pehle real audio file upload karein!', 'error');
+                return;
+            }
+
+            isAutoTranscribing = true;
+            stStatusBadge.textContent = 'Auto Captions...';
+            stStatusBadge.classList.remove('hidden');
+            autoTranscribeBtn.disabled = true;
+
+            try {
+                const transcript = await transcribeAudioWithGemini(currentAudioFile);
+                if (!transcript) {
+                    showToast('Audio se words detect nahi ho sakay. Script box mein text paste kar ke try karein.', 'error');
+                    return;
+                }
+
+                scriptInput.value = transcript;
+                updateWordCount();
+                generateCaptions();
+                showToast('Real audio words transcribe ho kar captions ban gaye!', 'success');
+            } catch (err) {
+                console.warn('Auto transcription unavailable:', err);
+                showToast('Auto speech-to-text is waqt available nahi hai—script box mein text paste kar ke generate karein.', 'error');
+            } finally {
+                isAutoTranscribing = false;
+                stStatusBadge.classList.add('hidden');
+                autoTranscribeBtn.disabled = false;
+            }
+        }
+
+        // --- Caption Generation Engine ---
+        function generateCaptions() {
+            const rawText = scriptInput.value.trim();
+            if (!rawText) {
+                generateAutoCaptionsWithoutScript();
+                return;
+            }
+
+            const totalDuration = audioDuration > 0 ? audioDuration : estimateDurationFromText(rawText);
+            const cleanedText = rawText.replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').trim();
+
+            const rawSegments = cleanedText
+                .split(/(?<=[.!?…])\s+|\n+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            const chunks = [];
+            const groupSize = pacingMode === 'line' ? 999 : pacingMode;
+
+            for (const seg of rawSegments) {
+                const subParts = (pacingMode !== 'line' && seg.length > 55)
+                    ? seg.split(/(?<=[,;:])\s+/).map(p => p.trim()).filter(Boolean)
+                    : [seg];
+
+                for (const part of subParts) {
+                    const words = part.split(/\s+/).filter(Boolean);
+                    if (pacingMode === 'line') {
+                        chunks.push(words);
+                    } else {
+                        for (let i = 0; i < words.length; i += groupSize) {
+                            chunks.push(words.slice(i, i + groupSize));
+                        }
+                    }
+                }
+            }
+
+            if (chunks.length === 0) {
+                showToast('Script se koi valid words nahi milay.', 'error');
+                return;
+            }
+
+            const weights = chunks.map(words => {
+                const textLen = words.join(' ').replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '').length;
+                const punctPause = /[.!?…]$/.test(words[words.length - 1]) ? 2.2 : 0.4;
+                return Math.max(2.5, textLen + words.length * 1.4 + punctPause);
+            });
+            const totalWeight = weights.reduce((a, b) => a + b, 0);
+
+            const hasVad = audioDuration > 0 && speechRegions && speechRegions.length > 0;
+            const totalSpeechTime = hasVad
+                ? speechRegions.reduce((acc, r) => acc + Math.max(0.05, r.end - r.start), 0)
+                : totalDuration;
+
+            let accumulatedSpeech = 0;
+            subtitles = chunks.map((words, idx) => {
+                let start = 0;
+                let end = 0;
+
+                if (hasVad && totalSpeechTime > 0) {
+                    const speechStartPos = accumulatedSpeech;
+                    const chunkSpeechDur = (weights[idx] / totalWeight) * totalSpeechTime;
+                    const speechEndPos = speechStartPos + chunkSpeechDur;
+                    accumulatedSpeech = speechEndPos;
+
+                    start = mapSpeechTimeToAudioTime(speechStartPos, speechRegions);
+                    end = mapSpeechTimeToAudioTime(speechEndPos, speechRegions);
+                } else {
+                    const prevWeight = weights.slice(0, idx).reduce((a, b) => a + b, 0);
+                    start = (prevWeight / totalWeight) * totalDuration;
+                    end = ((prevWeight + weights[idx]) / totalWeight) * totalDuration;
+                }
+
+                const minDur = Math.min(0.25, totalDuration / Math.max(1, chunks.length));
+                if (end <= start + 0.05) {
+                    end = Math.min(totalDuration, start + minDur);
+                }
+
+                const wordWeights = words.map(w => Math.max(1, w.replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '').length));
+                const sumWordW = wordWeights.reduce((a, b) => a + b, 0);
+                let wCursor = start;
+                const wordTimings = words.map((word, wIdx) => {
+                    const wDur = ((end - start) * wordWeights[wIdx]) / sumWordW;
+                    const wStart = wCursor;
+                    const wEnd = (wIdx === words.length - 1) ? end : (wCursor + wDur);
+                    wCursor = wEnd;
+                    return { word, start: wStart, end: wEnd };
+                });
+
+                return {
+                    id: idx + 1,
+                    start,
+                    end,
+                    text: words.join(' '),
+                    words,
+                    wordTimings
+                };
+            });
+
+            if (subtitles.length > 0 && audioDuration > 0) {
+                subtitles[subtitles.length - 1].end = Math.max(
+                    subtitles[subtitles.length - 1].start + 0.1,
+                    Math.min(audioDuration, subtitles[subtitles.length - 1].end)
+                );
+            }
+
+            renderSegmentList();
+            drawCanvasFrame(audioDuration > 0 ? audioPlayer.currentTime : (subtitles[0].start + 0.05));
+            showToast(`${subtitles.length} captions generate aur sync ho gaye!`, 'success');
+        }
+
+        function renderSegmentList() {
+            segmentCountLabel.textContent = `${subtitles.length} ${subtitles.length === 1 ? 'segment' : 'segments'}`;
+            if (subtitles.length === 0) {
+                segmentList.innerHTML = '<p class="text-xs text-slate-500 py-6 text-center">Koi caption segment nahi mila.</p>';
+                return;
+            }
+
+            segmentList.innerHTML = subtitles.map((sub, idx) => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition">
+                    <div class="min-w-0 flex-1">
+                        <div class="text-[11px] font-mono text-sky-400">
+                            #${sub.id} &middot; ${formatShortTime(sub.start)} &rarr; ${formatShortTime(sub.end)}
+                        </div>
+                        <div class="text-xs sm:text-sm font-semibold text-slate-100 truncate">${escapeHtml(sub.text)}</div>
+                    </div>
+                    <button type="button" data-idx="${idx}" class="jump-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-sky-500 hover:text-slate-950 text-slate-300 border border-slate-700 transition shrink-0 cursor-pointer">
+                        Jump
+                    </button>
+                </div>
+            `).join('');
+
+            document.querySelectorAll('.jump-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const idx = Number(e.currentTarget.dataset.idx);
+                    if (!subtitles[idx]) return;
+                    if (audioPlayer.src && audioDuration > 0) {
+                        audioPlayer.currentTime = Math.max(0, subtitles[idx].start + 0.01 - timingOffset);
+                        drawCanvasFrame(audioPlayer.currentTime);
+                        await safePlayAudio();
+                    } else {
+                        drawCanvasFrame(subtitles[idx].start + 0.05 - timingOffset);
+                    }
+                });
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // --- Canvas Rendering Engine (Zero Overlap + Multi-Line + Custom X/Y + Word Gap) ---
+        function drawCanvasFrame(rawTime) {
+            const w = captionCanvas.width;
+            const h = captionCanvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            if (isRenderingVideo && greenScreenBg) {
+                ctx.fillStyle = '#00FF00';
+                ctx.fillRect(0, 0, w, h);
+            } else if (!isRenderingVideo) {
+                drawPreviewCheckerboard(ctx, w, h);
+            }
+
+            const t = Math.max(0, (Number(rawTime) || 0) + timingOffset);
+            const activeSub = subtitles.find(s => t >= s.start && t <= s.end);
+            if (!activeSub) return;
+
+            const baseFontSize = Math.max(18, Math.round(Number(fontSizeSlider.value) * (w / 420)));
+            const wordGap = Math.max(4, Math.round(Number(wordGapSlider.value) * (w / 420)));
+            const lineHeightMult = parseFloat(lineSpacingSlider.value) || 1.3;
+            const posX = (parseFloat(posXSlider.value) / 100) * w;
+            const posY = (parseFloat(posYSlider.value) / 100) * h;
+            const maxLineWidth = w * 0.86;
+
+            const isPopPreset = currentPresetKey === 'hormozi' || currentPresetKey === 'mrbeast';
+            const isKaraokePreset = currentPresetKey === 'karaoke';
+            const isNeonPreset = currentPresetKey === 'neon';
+            const isBoxPreset = currentPresetKey === 'box';
+
+            const measuredWords = activeSub.wordTimings.map((wt, idx) => {
+                const isActive = t >= wt.start && t <= wt.end;
+                const elapsed = Math.max(0, t - wt.start);
+                const popScale = (isPopPreset && isActive)
+                    ? (1 + 0.14 * Math.exp(-elapsed * 14) * Math.sin(Math.min(Math.PI, elapsed * 24)))
+                    : 1.0;
+
+                const effectiveFontSize = Math.round(baseFontSize * popScale);
+                ctx.font = `${fontWeight} ${effectiveFontSize}px ${fontFamily}`;
+                const textWidth = ctx.measureText(wt.word).width;
+                const pillPadX = isKaraokePreset ? Math.round(effectiveFontSize * 0.28) : 0;
+                const totalWidth = textWidth + pillPadX * 2;
+
+                return {
+                    ...wt,
+                    index: idx,
+                    isActive,
+                    popScale,
+                    effectiveFontSize,
+                    textWidth,
+                    pillPadX,
+                    totalWidth
+                };
+            });
+
+            const lines = [];
+            let currentLine = [];
+            let currentLineWidth = 0;
+
+            for (const mw of measuredWords) {
+                const addedWidth = currentLine.length === 0 ? mw.totalWidth : (wordGap + mw.totalWidth);
+                if (currentLine.length > 0 && currentLineWidth + addedWidth > maxLineWidth) {
+                    lines.push({ words: currentLine, width: currentLineWidth });
+                    currentLine = [mw];
+                    currentLineWidth = mw.totalWidth;
+                } else {
+                    currentLine.push(mw);
+                    currentLineWidth += addedWidth;
+                }
+            }
+            if (currentLine.length > 0) {
+                lines.push({ words: currentLine, width: currentLineWidth });
+            }
+
+            const lineStep = Math.round(baseFontSize * lineHeightMult);
+            const totalBlockHeight = lines.length * lineStep;
+            const startY = Math.max(
+                baseFontSize * 0.8,
+                Math.min(h - totalBlockHeight + lineStep * 0.35, posY - totalBlockHeight / 2 + lineStep * 0.65)
+            );
+
+            ctx.save();
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'left';
+
+            lines.forEach((line, lIdx) => {
+                const lineY = startY + lIdx * lineStep;
+                let lineStartX;
+
+                if (textAlignMode === 'left') {
+                    lineStartX = Math.max(w * 0.06, Math.min(w * 0.94 - line.width, posX - maxLineWidth / 2));
+                } else if (textAlignMode === 'right') {
+                    lineStartX = Math.max(w * 0.06, Math.min(w * 0.94 - line.width, posX + maxLineWidth / 2 - line.width));
+                } else {
+                    lineStartX = Math.max(w * 0.06, Math.min(w * 0.94 - line.width, posX - line.width / 2));
+                }
+
+                if (isBoxPreset && line.words.length > 0) {
+                    const padX = Math.round(baseFontSize * 0.35);
+                    const padY = Math.round(baseFontSize * 0.22);
+                    roundRect(
+                        ctx,
+                        lineStartX - padX,
+                        lineY - baseFontSize * 0.55 - padY * 0.5,
+                        line.width + padX * 2,
+                        baseFontSize * 1.1 + padY,
+                        12
+                    );
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+                    ctx.fill();
+                }
+
+                let cursorX = lineStartX;
+                for (const mw of line.words) {
+                    ctx.save();
+                    ctx.font = `${fontWeight} ${mw.effectiveFontSize}px ${fontFamily}`;
+
+                    if (isKaraokePreset && mw.isActive) {
+                        const pillH = Math.round(mw.effectiveFontSize * 1.18);
+                        roundRect(ctx, cursorX, lineY - pillH / 2, mw.totalWidth, pillH, 10);
+                        ctx.fillStyle = highlightColor;
+                        ctx.fill();
+                    }
+
+                    const drawX = cursorX + mw.pillPadX;
+
+                    if (isNeonPreset) {
+                        ctx.shadowColor = mw.isActive ? highlightColor : textColor;
+                        ctx.shadowBlur = mw.isActive ? 22 : 12;
+                    } else {
+                        ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+                        ctx.shadowBlur = 8;
+                        ctx.shadowOffsetX = 0;
+                        ctx.shadowOffsetY = 3;
+                    }
+
+                    const strokeW = Math.max(2, Math.round(mw.effectiveFontSize * 0.11));
+                    ctx.lineWidth = strokeW;
+                    ctx.lineJoin = 'round';
+                    ctx.strokeStyle = strokeColor;
+                    ctx.strokeText(mw.word, drawX, lineY);
+
+                    ctx.shadowBlur = isNeonPreset ? 14 : 0;
+                    ctx.shadowOffsetY = 0;
+                    ctx.fillStyle = (isKaraokePreset && mw.isActive)
+                        ? '#090d16'
+                        : (mw.isActive ? highlightColor : textColor);
+                    ctx.fillText(mw.word, drawX, lineY);
+
+                    ctx.restore();
+                    cursorX += mw.totalWidth + wordGap;
+                }
+            });
+
+            ctx.restore();
+        }
+
+        // --- Direct Canvas Drag-and-Drop (Mouse & Touch) ---
+        function updatePositionFromPointer(clientX, clientY) {
+            const rect = captionCanvas.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return;
+            const normX = ((clientX - rect.left) / rect.width) * 100;
+            const normY = ((clientY - rect.top) / rect.height) * 100;
+            const clampedX = Math.max(15, Math.min(85, Math.round(normX)));
+            const clampedY = Math.max(15, Math.min(90, Math.round(normY)));
+
+            posXSlider.value = clampedX;
+            posYSlider.value = clampedY;
+            posXVal.textContent = `${clampedX}%`;
+            posYVal.textContent = `${clampedY}%`;
+            drawCanvasFrame(audioPlayer.currentTime || (subtitles[0] ? subtitles[0].start + 0.05 : 0));
+        }
+
+        captionCanvas.addEventListener('mousedown', (e) => {
+            isDraggingCaption = true;
+            updatePositionFromPointer(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (!isDraggingCaption) return;
+            updatePositionFromPointer(e.clientX, e.clientY);
+        });
+        window.addEventListener('mouseup', () => {
+            isDraggingCaption = false;
+        });
+
+        captionCanvas.addEventListener('touchstart', (e) => {
+            if (!e.touches.length) return;
+            isDraggingCaption = true;
+            updatePositionFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        window.addEventListener('touchmove', (e) => {
+            if (!isDraggingCaption || !e.touches.length) return;
+            updatePositionFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        window.addEventListener('touchend', () => {
+            isDraggingCaption = false;
+        });
+
+        // --- Preset & Slider Wiring ---
+        function applyPreset(key) {
+            const preset = PRESETS[key];
+            if (!preset) return;
+            currentPresetKey = key;
+            fontFamily = preset.fontFamily;
+            fontWeight = preset.fontWeight;
+            textColor = preset.textColor;
+            highlightColor = preset.highlightColor;
+            strokeColor = preset.strokeColor;
+
+            fontSizeSlider.value = preset.fontSize;
+            wordGapSlider.value = preset.wordGap;
+            lineSpacingSlider.value = preset.lineSpacing.toFixed(2);
+            fontFamilySelect.value = preset.fontFamily;
+            textColorInput.value = preset.textColor;
+            highlightColorInput.value = preset.highlightColor;
+            strokeColorInput.value = preset.strokeColor.startsWith('#') ? preset.strokeColor : '#090d16';
+
+            syncSliderLabels();
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                const active = btn.dataset.preset === key;
+                btn.className = active
+                    ? 'preset-btn px-3 py-2.5 rounded-xl text-xs font-bold text-left border border-amber-400 bg-amber-400/15 text-amber-200 transition cursor-pointer'
+                    : 'preset-btn px-3 py-2.5 rounded-xl text-xs font-bold text-left border border-slate-700 bg-slate-800/70 text-slate-200 hover:border-slate-500 transition cursor-pointer';
+            });
+            drawCanvasFrame(audioPlayer.currentTime || (subtitles[0] ? subtitles[0].start + 0.05 : 0));
+        }
+
+        function syncSliderLabels() {
+            fontSizeVal.textContent = `${fontSizeSlider.value}px`;
+            wordGapVal.textContent = `${wordGapSlider.value}px`;
+            lineSpacingVal.textContent = `${Number(lineSpacingSlider.value).toFixed(2)}x`;
+            timingOffset = parseFloat(timingOffsetSlider.value) || 0;
+            timingOffsetVal.textContent = `${timingOffset >= 0 ? '+' : ''}${timingOffset.toFixed(2)}s`;
+            posXVal.textContent = `${posXSlider.value}%`;
+            posYVal.textContent = `${posYSlider.value}%`;
+        }
+
+        [fontSizeSlider, wordGapSlider, lineSpacingSlider, timingOffsetSlider, posXSlider, posYSlider].forEach(slider => {
+            slider.addEventListener('input', () => {
+                syncSliderLabels();
+                drawCanvasFrame(audioPlayer.currentTime || (subtitles[0] ? subtitles[0].start + 0.05 : 0));
+            });
+        });
+
+        fontFamilySelect.addEventListener('change', () => {
+            fontFamily = fontFamilySelect.value;
+            drawCanvasFrame(audioPlayer.currentTime || 0);
+        });
+        textColorInput.addEventListener('input', () => {
+            textColor = textColorInput.value;
+            drawCanvasFrame(audioPlayer.currentTime || 0);
+        });
+        highlightColorInput.addEventListener('input', () => {
+            highlightColor = highlightColorInput.value;
+            drawCanvasFrame(audioPlayer.currentTime || 0);
+        });
+        strokeColorInput.addEventListener('input', () => {
+            strokeColor = strokeColorInput.value;
+            drawCanvasFrame(audioPlayer.currentTime || 0);
+        });
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+        });
+
+        document.querySelectorAll('.pacing-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const val = btn.dataset.pacing;
+                pacingMode = val === 'line' ? 'line' : Number(val);
+                document.querySelectorAll('.pacing-btn').forEach(b => {
+                    const isSel = b === btn;
+                    b.className = isSel
+                        ? 'pacing-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-sky-400 bg-sky-500 text-slate-950 transition cursor-pointer'
+                        : 'pacing-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer';
+                });
+                if (scriptInput.value.trim()) generateCaptions();
+            });
+        });
+
+        document.querySelectorAll('.align-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                textAlignMode = btn.dataset.align;
+                document.querySelectorAll('.align-btn').forEach(b => {
+                    const isSel = b === btn;
+                    b.className = isSel
+                        ? 'align-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 border border-sky-400 cursor-pointer'
+                        : 'align-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 cursor-pointer';
+                });
+                drawCanvasFrame(audioPlayer.currentTime || 0);
+            });
+        });
+
+        document.querySelectorAll('.ratio-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const ratio = btn.dataset.ratio;
+                canvasWrapper.classList.remove('aspect-[9/16]', 'aspect-[16/9]', 'max-w-[360px]', 'max-w-full');
+                if (ratio === '16:9') {
+                    canvasWrapper.classList.add('aspect-[16/9]', 'max-w-full');
+                } else {
+                    canvasWrapper.classList.add('aspect-[9/16]', 'max-w-[360px]');
+                }
+                document.querySelectorAll('.ratio-btn').forEach(b => {
+                    const isSel = b === btn;
+                    b.className = isSel
+                        ? 'ratio-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 cursor-pointer'
+                        : 'ratio-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 cursor-pointer';
+                });
+                syncCanvasResolution();
+            });
+        });
+
+        greenScreenToggle.addEventListener('click', () => {
+            greenScreenBg = !greenScreenBg;
+            greenScreenToggle.textContent = `Green Export: ${greenScreenBg ? 'ON' : 'OFF'}`;
+        });
+
+        // --- Audio File & Sample Actions ---
+        audioInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                handleAudioFile(e.target.files[0]);
+            }
+        });
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-sky-400');
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-sky-400');
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-sky-400');
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                handleAudioFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        demoAudioBtn.addEventListener('click', () => createDemoAudio(24));
+        autoTranscribeBtn.addEventListener('click', () => {
+            if (!currentAudioFile || !audioPlayer.src || audioDuration <= 0) {
+                showToast('Pehle audio file upload karein!', 'info');
+                return;
+            }
+            generateAutoCaptionsWithoutScript();
+        });
+        loadSampleBtn.addEventListener('click', () => {
+            scriptInput.value = SAMPLE_SCRIPT;
+            updateWordCount();
+            generateCaptions();
+        });
+        scriptInput.addEventListener('input', updateWordCount);
+        generateBtn.addEventListener('click', () => {
+            if (!scriptInput.value.trim() && (!audioPlayer.src || audioDuration <= 0)) {
+                showToast('Ya to script paste karein ya audio upload kar ke "Auto Captions (No Script)" dabayein!', 'error');
+                scriptInput.focus();
+                return;
+            }
+            generateCaptions();
+        });
+        scriptInput.addEventListener('input', updateWordCount);
+        generateBtn.addEventListener('click', generateCaptions);
+
+        // --- Playback & Timeline Sync ---
+        function renderLoop() {
+            if (audioPlayer.paused || audioPlayer.ended) {
+                playPauseBtn.textContent = 'Play';
+                return;
+            }
+            const cur = audioPlayer.currentTime;
+            drawCanvasFrame(cur);
+            if (audioDuration > 0) {
+                timelineScrubber.value = ((cur / audioDuration) * 100).toFixed(2);
+                timeReadout.textContent = `${formatShortTime(cur)} / ${formatShortTime(audioDuration)}`;
+            }
+            if (isRenderingVideo) {
+                renderProgressText.textContent = `Recording ${formatShortTime(cur)} / ${formatShortTime(audioDuration)}`;
+            }
+            animationFrameId = requestAnimationFrame(renderLoop);
+        }
+
+        playPauseBtn.addEventListener('click', async () => {
+            if (!audioPlayer.src || audioDuration <= 0) {
+                showToast('Pehle audio upload karein ya Demo Audio load karein!', 'info');
+                return;
+            }
+            if (audioPlayer.paused) {
+                const ok = await safePlayAudio();
+                if (ok) {
+                    playPauseBtn.textContent = 'Pause';
+                    cancelAnimationFrame(animationFrameId);
+                    renderLoop();
+                }
+            } else {
+                audioPlayer.pause();
+                playPauseBtn.textContent = 'Play';
+            }
+        });
+
+        replayBtn.addEventListener('click', async () => {
+            if (!audioPlayer.src || audioDuration <= 0) return;
+            audioPlayer.currentTime = 0;
+            drawCanvasFrame(0);
+            const ok = await safePlayAudio();
+            if (ok) {
+                playPauseBtn.textContent = 'Pause';
+                cancelAnimationFrame(animationFrameId);
+                renderLoop();
+            }
+        });
+
+        timelineScrubber.addEventListener('input', () => {
+            if (audioDuration <= 0) return;
+            const pct = parseFloat(timelineScrubber.value) / 100;
+            const targetTime = pct * audioDuration;
+            if (audioPlayer.src) {
+                audioPlayer.currentTime = targetTime;
+            }
+            drawCanvasFrame(targetTime);
+            timeReadout.textContent = `${formatShortTime(targetTime)} / ${formatShortTime(audioDuration)}`;
+        });
+
+        audioPlayer.addEventListener('pause', () => {
+            playPauseBtn.textContent = 'Play';
+        });
+
+        audioPlayer.addEventListener('ended', () => {
+            playPauseBtn.textContent = 'Play';
+            if (isRenderingVideo && window._activeRecorder && window._activeRecorder.state !== 'inactive') {
+                window._activeRecorder.stop();
+            }
+        });
+
+        // --- .SRT Export ---
+        downloadSrtBtn.addEventListener('click', () => {
+            if (subtitles.length === 0) {
+                showToast('Pehle captions generate karein, phir .SRT download hoga!', 'error');
+                return;
+            }
+
+            const srtContent = subtitles.map((sub, idx) => {
+                const startS = Math.max(0, sub.start + timingOffset);
+                const endS = Math.max(startS + 0.1, sub.end + timingOffset);
+                return `${idx + 1}\n${formatSrtTime(startS)} --> ${formatSrtTime(endS)}\n${sub.text}\n`;
+            }).join('\n');
+
+            const blob = new Blob([srtContent], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'captions_capcut.srt';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('captions_capcut.srt download ho gayi!', 'success');
+        });
+
+        // --- Overlay Video (.WebM) Export ---
+        exportVideoBtn.addEventListener('click', async () => {
+            if (subtitles.length === 0) {
+                showToast('Pehle captions generate karein!', 'error');
+                return;
+            }
+            if (!audioPlayer.src || audioDuration <= 0) {
+                showToast('Video export ke liye audio upload karein ya Demo Audio load karein!', 'error');
+                return;
+            }
+            if (typeof MediaRecorder === 'undefined' || !captionCanvas.captureStream) {
+                showToast('Is browser mein WebM recording support nahi hai. .SRT download karein.', 'error');
+                return;
+            }
+
+            try {
+                isRenderingVideo = true;
+                renderOverlay.classList.remove('hidden');
+                renderProgressText.textContent = 'Preparing stream...';
+
+                const stream = captionCanvas.captureStream(30);
+                const mimeTypes = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+                const supportedMime = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || '';
+                const recorder = supportedMime ? new MediaRecorder(stream, { mimeType: supportedMime }) : new MediaRecorder(stream);
+                window._activeRecorder = recorder;
+
+                const chunks = [];
+                recorder.ondataavailable = (ev) => {
+                    if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+                };
+
+                recorder.onstop = () => {
+                    isRenderingVideo = false;
+                    renderOverlay.classList.add('hidden');
+                    window._activeRecorder = null;
+
+                    if (chunks.length > 0) {
+                        const blob = new Blob(chunks, { type: 'video/webm' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'captions_overlay.webm';
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        URL.revokeObjectURL(url);
+                        showToast('captions_overlay.webm export ho gayi!', 'success');
+                    } else {
+                        showToast('Video chunks capture nahi ho sakay.', 'error');
+                    }
+                };
+
+                audioPlayer.pause();
+                audioPlayer.currentTime = 0;
+                drawCanvasFrame(0);
+                recorder.start(120);
+
+                const started = await safePlayAudio();
+                if (!started) {
+                    isRenderingVideo = false;
+                    renderOverlay.classList.add('hidden');
+                    if (recorder.state !== 'inactive') recorder.stop();
+                    return;
+                }
+
+                playPauseBtn.textContent = 'Pause';
+                cancelAnimationFrame(animationFrameId);
+                renderLoop();
+            } catch (err) {
+                console.error(err);
+                isRenderingVideo = false;
+                renderOverlay.classList.add('hidden');
+                showToast('Video export mein masla aaya.', 'error');
+            }
+        });
+
+        // --- Initial Setup ---
+        window.addEventListener('resize', syncCanvasResolution);
+        window.addEventListener('load', () => {
+            scriptInput.value = SAMPLE_SCRIPT;
+            updateWordCount();
+            applyPreset('hormozi');
+            syncCanvasResolution();
+            generateCaptions();
+        });
+    </script>
+</body>
+</html>
