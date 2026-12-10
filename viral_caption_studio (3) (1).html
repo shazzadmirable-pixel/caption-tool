@@ -569,7 +569,7 @@
     let apiKey = localStorage.getItem('gemini_api_key');
 
     // Key na ho ya galat format ki ho toh prompt karo
-    if (!apiKey || !apiKey.trim().startsWith('AIza')) {
+    if (!apiKey || (!apiKey.trim().startsWith('AIza') && !apiKey.trim().startsWith('AQ.'))) {
         apiKey = prompt(
             "🔑 Gemini API Key dalein\n\n" +
             "Key 'AIzaSy...' se shuru hoti hai.\n\n" +
@@ -580,9 +580,9 @@
             throw new Error('API Key nahi di gayi.');
         }
         apiKey = apiKey.trim();
-        if (!apiKey.startsWith('AIza')) {
-            throw new Error('Key galat hai. "AIzaSy..." se shuru honi chahiye.');
-        }
+        if (!apiKey.startsWith('AIza') && !apiKey.startsWith('AQ.')) {
+    throw new Error('Key galat hai. Key "AIza" ya "AQ." se shuru honi chahiye.');
+}
         localStorage.setItem('gemini_api_key', apiKey);
         showToast('✅ API Key save ho gayi!', 'success');
     }
@@ -653,9 +653,9 @@
         }
     }
     throw new Error('Koi bhi AI model kaam nahi kar raha. API key check karein.');
-    }
+}
 
-        async function generateAutoCaptionsWithoutScript() {
+async function generateAutoCaptionsWithoutScript() {
             if (isAutoTranscribing) { showToast('Pichli request chal rahi hai...', 'error'); return; }
             if (apiCooldownEndTime && Date.now() < apiCooldownEndTime) {
                 let secs = Math.ceil((apiCooldownEndTime - Date.now()) / 1000);
@@ -1093,11 +1093,11 @@ window.addEventListener('load', () => {
                 "Free key yahan se lein:\nhttps://aistudio.google.com/apikey\n\n" +
                 "(Yeh key sirf is browser mein save hogi. Naye system par dobara maangi jayegi.)"
             );
-            if (key && key.trim().startsWith('AIza')) {
+            if (key && key.trim() && (key.trim().startsWith('AIza') || key.trim().startsWith('AQ.'))) {
                 localStorage.setItem('gemini_api_key', key.trim());
                 showToast('✅ API Key save ho gayi! Ab audio upload karke Auto Captions use karein.', 'success');
             } else if (key && key.trim()) {
-                showToast('⚠️ Key galat lag rahi hai. "AIzaSy..." se shuru honi chahiye.', 'error');
+                showToast('⚠️ Key galat lag rahi hai. Key "AIza" ya "AQ." se shuru honi chahiye.', 'error');
             }
         }
     }, 800);
