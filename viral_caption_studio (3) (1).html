@@ -581,11 +581,9 @@
 
             // YAHAN HUMNE MODELS KI LIST DAL DI HAI
             const modelsToTry = [
-                'gemini-2.5-flash',
-                'gemini-2.0-flash',
-                'gemini-1.5-flash-latest',
-                'gemini-1.5-pro-latest',
-                'gemini-1.5-flash-001'
+                'gemini-flash-latest',       // ✅ Sabse pehle yeh try hoga
+                'gemini-flash-lite-latest',  // ✅ Backup
+                'gemini-3.5-transcribe'      // ✅ Khaas transcription ke liye
             ];
 
             for (let i = 0; i < modelsToTry.length; i++) {
